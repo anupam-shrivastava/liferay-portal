@@ -543,7 +543,7 @@ public class JournalConverterImpl implements JournalConverter {
 			}
 		}
 		else {
-			jsonArray.put(dynamicContentElement.getText());
+			jsonArray.put(StringUtil.trim(dynamicContentElement.getText()));
 		}
 
 		return jsonArray.toString();
@@ -708,20 +708,7 @@ public class JournalConverterImpl implements JournalConverter {
 				}
 			}
 			else {
-				Element optionElement = dynamicContentElement.addElement(
-					"option");
-
-				optionElement.addCDATA(jsonArray.getString(0));
-
-				Element optionReferenceElement =
-					dynamicContentElement.addElement("option-reference");
-
-				DDMFormFieldOptions ddmFormFieldOptions =
-					ddmFormField.getDDMFormFieldOptions();
-
-				optionReferenceElement.addCDATA(
-					ddmFormFieldOptions.getOptionReference(
-						jsonArray.getString(0)));
+				dynamicContentElement.addCDATA(jsonArray.getString(0));
 			}
 		}
 		else {
