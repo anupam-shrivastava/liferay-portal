@@ -198,7 +198,7 @@ public class JournalConverterImplTest {
 	}
 
 	@Test
-	public void testUpdateContentDynamicElement() {
+	public void testUpdateContentDynamicElement() throws Exception {
 		_testUpdateContentDynamicElement(StringPool.BLANK, null);
 
 		String value = RandomTestUtil.randomString();
@@ -343,7 +343,9 @@ public class JournalConverterImplTest {
 		_assertDynamicContentElement(dynamicContentElements.get(1), null);
 	}
 
-	private void _testUpdateContentDynamicElementWithOptions() {
+	private void _testUpdateContentDynamicElementWithOptions()
+		throws Exception {
+
 		JournalConverterImpl journalConverterImpl = new JournalConverterImpl();
 
 		ReflectionTestUtil.setFieldValue(
@@ -351,16 +353,17 @@ public class JournalConverterImplTest {
 
 		List<String> optionReferences = new ArrayList<>();
 		Element rootElement = _createRootElement();
+		List<String> values = new ArrayList<>();
 
 		_updateContentDynamicElement(
 			"field_0", "select", journalConverterImpl, true, optionReferences,
-			rootElement);
+			rootElement, values);
 		_updateContentDynamicElement(
 			"field_1", "select", journalConverterImpl, false, optionReferences,
-			rootElement);
+			rootElement, values);
 		_updateContentDynamicElement(
 			"field_2", "radio", journalConverterImpl, null, optionReferences,
-			rootElement);
+			rootElement, values);
 
 		List<Element> dynamicContentElements = rootElement.elements(
 			"dynamic-content");
@@ -372,12 +375,44 @@ public class JournalConverterImplTest {
 		_assertDynamicContentElement(
 			dynamicContentElements.get(0),
 			Collections.singletonList(optionReferences.get(0)));
-		_assertDynamicContentElement(
-			dynamicContentElements.get(1),
-			Collections.singletonList(optionReferences.get(1)));
+		_assertDynamicContentElement(dynamicContentElements.get(1), null);
 		_assertDynamicContentElement(
 			dynamicContentElements.get(2),
 			Collections.singletonList(optionReferences.get(2)));
+
+		Element dynamicContentElement = dynamicContentElements.get(0);
+
+		Element optionElement = dynamicContentElement.element("option");
+
+		Assert.assertEquals(values.get(0), optionElement.getText());
+
+		dynamicContentElement = dynamicContentElements.get(1);
+
+		Assert.assertNull(dynamicContentElement.element("option"));
+		Assert.assertEquals(values.get(1), dynamicContentElement.getText());
+
+		dynamicContentElement = dynamicContentElements.get(2);
+
+		Assert.assertEquals(values.get(2), dynamicContentElement.getText());
+
+		Document document = rootElement.getDocument();
+
+		document = SAXReaderUtil.read(document.formattedString());
+
+		rootElement = document.getRootElement();
+
+		dynamicContentElements = rootElement.elements("dynamic-content");
+
+		for (int i = 0; i < 2; i++) {
+			Assert.assertEquals(
+				JSONUtil.put(
+					values.get(i)
+				).toString(),
+				ReflectionTestUtil.invoke(
+					journalConverterImpl, "_getSelectValue",
+					new Class<?>[] {Element.class},
+					dynamicContentElements.get(i)));
+		}
 	}
 
 	private void _updateContentDynamicElement(
@@ -447,7 +482,8 @@ public class JournalConverterImplTest {
 	private void _updateContentDynamicElement(
 		String fieldName, String fieldType,
 		JournalConverterImpl journalConverterImpl, Boolean multiple,
-		List<String> optionReferences, Element rootElement) {
+		List<String> optionReferences, Element rootElement,
+		List<String> values) {
 
 		DDMFormField ddmFormField = _createDDMFormField(
 			"string", true, fieldName, fieldType);
@@ -471,6 +507,7 @@ public class JournalConverterImplTest {
 		ddmFormField.setDDMFormFieldOptions(ddmFormFieldOptions);
 
 		optionReferences.add(optionReference);
+		values.add(value);
 
 		Serializable fieldValue = value;
 
